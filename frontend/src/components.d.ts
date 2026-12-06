@@ -67,7 +67,6 @@ declare module 'vue' {
     ElTreeSelect: typeof import('element-plus/es')['ElTreeSelect']
     ElUpload: typeof import('element-plus/es')['ElUpload']
     GuestUserPopover: typeof import('./components/GuestUserPopover.vue')['default']
-    IAntDesignYoutubeFilled: typeof import('~icons/ant-design/youtube-filled')['default']
     IAntDesignYoutubeOutlined: typeof import('~icons/ant-design/youtube-outlined')['default']
     IEpBack: typeof import('~icons/ep/back')['default']
     IEpCircleClose: typeof import('~icons/ep/circle-close')['default']

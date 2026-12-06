@@ -48,21 +48,48 @@ const languageAliases: Record<string, CodeLanguage> = {
 
 type CodeRenderer = { highlighter: HighlighterCore; brackets: ShikiTransformer };
 let rendererPromise: Promise<CodeRenderer> | undefined;
+let themesPromise: ReturnType<typeof loadThemes> | undefined;
 const loadedLanguages = new Map<CodeLanguage, Promise<void>>();
 let codeBlockId = 0;
 
+async function loadThemes() {
+	const [light, dark] = await Promise.all([
+		import('shiki/themes/light-plus.mjs'),
+		import('shiki/themes/dark-plus.mjs'),
+	]);
+	const lightColors: Record<string, string> = {
+		...light.default.colors,
+		'editor.background': '#FAFAFA',
+	};
+	return {
+		light: {
+			...light.default,
+			colors: lightColors,
+		},
+		dark: dark.default,
+	};
+}
+
+function getThemes() {
+	themesPromise ??= loadThemes().catch((error: unknown) => {
+		themesPromise = undefined;
+		throw error;
+	});
+	return themesPromise;
+}
+
 function getRenderer() {
-	// 首个有效代码块才加载引擎和主题，之后复用实例；加载失败允许后续正文重试。
+	// 首个有效代码块才加载引擎，之后复用实例；加载失败允许后续正文重试。
 	rendererPromise ??= Promise.all([
 		import('shiki/core'),
 		import('shiki/engine/oniguruma'),
-		import('shiki/themes/dark-plus.mjs'),
+		getThemes(),
 		import('@shikijs/colorized-brackets'),
 	])
-		.then(async ([{ createHighlighterCore }, { createOnigurumaEngine }, theme, brackets]) => ({
+		.then(async ([{ createHighlighterCore }, { createOnigurumaEngine }, themes, brackets]) => ({
 			highlighter: await createHighlighterCore({
 				langs: [],
-				themes: [theme.default],
+				themes: [themes.light, themes.dark],
 				engine: createOnigurumaEngine(() => import('shiki/wasm')),
 			}),
 			brackets: brackets.transformerColorizedBrackets(),
@@ -178,6 +205,7 @@ function addToolbar(
 		toolbar.append(item);
 	}
 	wrapper.append(toolbar);
+	return wrapper;
 }
 
 export async function highlightCodeUnder(container: HTMLElement, options: HighlightOptions) {
@@ -201,10 +229,23 @@ export async function highlightCodeUnder(container: HTMLElement, options: Highli
 			code.classList.add(`language-${language}`);
 			code.textContent = source;
 			renderLines(code, source);
-			addToolbar(pre, source, language, options);
-			// 超长代码仍可阅读与复制，避免复杂语法在主线程上长时间分析。
-			if (!Object.hasOwn(languageLoaders, language) || source.length > 100_000) return;
+			const wrapper = addToolbar(pre, source, language, options);
 			try {
+				const themes = await getThemes();
+				if (options.signal.aborted || !container.contains(code)) return;
+				// 纯文本块也读取内置主题，避免底色随语言或引擎加载结果变化。
+				for (const [mode, theme] of Object.entries(themes)) {
+					wrapper.style.setProperty(
+						`--shiki-${mode}-bg`,
+						theme.colors!['editor.background']!,
+					);
+					wrapper.style.setProperty(
+						`--shiki-${mode}`,
+						theme.colors!['editor.foreground']!,
+					);
+				}
+				// 超长代码仍可阅读与复制，避免复杂语法在主线程上长时间分析。
+				if (!Object.hasOwn(languageLoaders, language) || source.length > 100_000) return;
 				const { highlighter, brackets } = await getRenderer();
 				await loadLanguage(highlighter, language as CodeLanguage);
 				// 正文替换或组件卸载后，旧语言包加载完成也不能覆盖新正文。
@@ -212,7 +253,8 @@ export async function highlightCodeUnder(container: HTMLElement, options: Highli
 				const template = document.createElement('template');
 				template.innerHTML = highlighter.codeToHtml(source, {
 					lang: language,
-					theme: 'dark-plus',
+					themes: { light: 'light-plus', dark: 'dark-plus' },
+					defaultColor: false,
 					transformers: [brackets],
 					tokenizeMaxLineLength: 2000,
 				});
