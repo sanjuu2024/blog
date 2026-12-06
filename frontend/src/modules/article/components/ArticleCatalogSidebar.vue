@@ -241,6 +241,9 @@ useEventListener(document, 'keydown', (event: KeyboardEvent) => {
 	width: var(--app-article-catalog-sidebar-width);
 	height: calc(100dvh - var(--article-catalog-top, var(--app-header-height)));
 	overflow: auto;
+
+	// 目录触顶或触底后，不将继续滚动传给正文或预览弹窗。
+	overscroll-behavior-y: contain;
 	padding: 1rem;
 	background-color: var(--app-surface);
 	box-shadow: 2px 2px 2px rgb(0 0 0 / 10%);
