@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { GlobalConfig } from 'md-editor-v3';
 import { configureEditorMarkdown } from './markdownEditor';
 import { createEditorRubyHtml } from './editorRuby';
+import { createEditorNovelHtml } from './editorNovel';
 
 // 使用编辑器实际依赖的解析器验证规则，避免额外安装另一份 Markdown 实现。
 const dependencyRequire = createRequire(createRequire(import.meta.url).resolve('md-editor-v3'));
@@ -19,6 +20,18 @@ function render(markdown: string) {
 }
 
 describe('editor Markdown rendering', () => {
+	it('renders novel text literally with blank lines and keeps the following Markdown outside the block', () => {
+		const source = '<img src=x onerror="alert(1)"> & **正文**\r\n\r\n第二行';
+		const body = render(`前文\n\n${createEditorNovelHtml(source)}\n\n**后文**`);
+		const block = body.querySelector('div')!;
+		expect(block.textContent).toBe('<img src=x onerror="alert(1)"> & **正文**第二行');
+		expect(block.querySelectorAll('br')).toHaveLength(2);
+		expect(block.querySelector('img, strong, script')).toBeNull();
+		expect(block.style.maxWidth).toBe('500px');
+		expect(block.style.lineHeight).toBe('1.7');
+		expect(body.querySelector('p > strong')?.textContent).toBe('后文');
+	});
+
 	it('preserves literal Markdown symbols typed into the Ruby toolbar', () => {
 		const ruby = createEditorRubyHtml('**漢字** $x_1$ [文字]', '*かんじ* _よみ_');
 		const body = render(ruby);

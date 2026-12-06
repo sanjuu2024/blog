@@ -206,13 +206,17 @@
 					v-model="upsertRequest.contentMd"
 					class="rounded-2xl"
 					:theme="resolvedTheme"
-					:toolbars="RUBY_EDITOR_TOOLBARS"
+					:toolbars="ARTICLE_EDITOR_TOOLBARS"
 					:disabled="contentImageUploading"
 					:inert="contentImageUploading"
 					@onUploadImg="handleContentImageUpload"
 				>
 					<template #defToolbars>
 						<EditorRubyToolbar
+							:editor="editorRef"
+							:disabled="contentImageUploading"
+						/>
+						<EditorNovelToolbar
 							:editor="editorRef"
 							:disabled="contentImageUploading"
 						/>
@@ -296,7 +300,8 @@ import { computed, ref, onMounted, onScopeDispose, toRaw } from 'vue';
 import AppLoading from '@/components/AppLoading.vue';
 import { MdEditor, type ExposeParam, type UploadImgEvent } from 'md-editor-v3';
 import EditorRubyToolbar from '@/modules/admin/file/components/EditorRubyToolbar.vue';
-import { RUBY_EDITOR_TOOLBARS } from '@/modules/admin/file/utils/editorRuby';
+import EditorNovelToolbar from '@/modules/admin/file/components/EditorNovelToolbar.vue';
+import { ARTICLE_EDITOR_TOOLBARS } from '@/modules/admin/file/utils/editorNovel';
 import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router';
 import { useAdminCategoryList } from '../../category/composables/useAdminCategoryList';
 import { useAdminTagList } from '../../tag/composables/useAdminTagList';

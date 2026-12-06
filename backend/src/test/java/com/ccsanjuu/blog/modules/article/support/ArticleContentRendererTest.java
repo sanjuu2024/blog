@@ -12,6 +12,73 @@ class ArticleContentRendererTest {
     private final ArticleContentRenderer articleContentRenderer = new ArticleContentRenderer();
 
     @Test
+    void novelBlockShouldPreservePresetStylesLineBreaksAndLiteralText() {
+        String style = "max-width: 380px; width: 90%; margin: 16px auto; background: #f5f5f5; "
+                + "padding: 20px; border-radius: 12px; font-size: 18px; line-height: 1.7; "
+                + "color: #333; box-sizing: border-box; overflow-wrap: anywhere;";
+        String markdown = "<div style=\"" + style + "\">第一行 &lt;img src=x&gt; &amp; **文字**"
+                + "<br /><br />第二行</div>\n\n**后文**";
+        var body = Jsoup.parseBodyFragment(articleContentRenderer.convertMarkdownToHtml(markdown)).body();
+
+        assertEquals(style, body.selectFirst("div").attr("style"));
+        assertEquals(2, body.select("div br").size());
+        assertTrue(body.select("div img, div strong").isEmpty());
+        assertEquals("后文", body.selectFirst("p strong").text());
+        assertEquals("第一行 <img src=x> & **文字**\n\n第二行\n后文",
+                articleContentRenderer.convertToText(markdown));
+    }
+
+    @Test
+    void divStyleShouldKeepOnlyValidatedDeclarationsAndNeverOpenStylesOnOtherTags() {
+        String html = articleContentRenderer.convertMarkdownToHtml("""
+                <div style="WIDTH: 90%; margin: 16PX AUTO; color: #ABC; padding: 1rem 2em;
+                background-color: #aabbccdd; line-height: 30px; position: fixed; z-index: 99;
+                background: url(https://bad.example/track); font-size: expression(alert(1));
+                max-width: -1px; border-radius: 2px !important; unknown: anything"
+                onclick="alert(1)">正文<span style="color:#333">内文</span></div>
+                """);
+        var body = Jsoup.parseBodyFragment(html).body();
+
+        assertEquals("width: 90%; margin: 16px auto; color: #abc; padding: 1rem 2em; "
+                + "background-color: #aabbccdd; line-height: 30px;", body.selectFirst("div").attr("style"));
+        assertTrue(body.select("[onclick], span[style]").isEmpty());
+        assertFalse(html.contains("bad.example"));
+        assertFalse(html.contains("expression"));
+        assertFalse(html.contains("position"));
+    }
+
+    @Test
+    void divStyleShouldRejectCssObfuscationAndRemoveAnEntirelyInvalidAttribute() {
+        for (String style : new String[]{
+                "color: red", "color: #12", "color: #12345", "color: var(--color)",
+                "width: calc(100% - 1px)", "width: 50/**/%", "width: 9\\\\30 %",
+                "padding: -1px", "margin: 1px 2px 3px 4px 5px", "line-height: NaN",
+                "background: uRl(javascript:alert(1))", "background-image: url(https://bad.example)",
+                "behavior: url(test.htc)", "position: fixed; inset: 0", "color: #333 !important"
+        }) {
+            var block = Jsoup.parseBodyFragment(articleContentRenderer.convertMarkdownToHtml(
+                    "<div style=\"" + style + "\">正文</div>")).selectFirst("div");
+            assertFalse(block.hasAttr("style"), style);
+            assertEquals("正文", block.text());
+        }
+    }
+
+    @Test
+    void novelExamplesInCodeShouldRemainLiteralAndRubyShouldKeepItsPlainTextRules() {
+        String example = "<div style=\"width:90%\">正文<br>次行</div>";
+        String markdown = "`" + example + "`\n\n<div style=\"width: 90%\">"
+                + "<ruby>漢字<rt>かんじ</rt></ruby><br>次行</div>";
+        var body = Jsoup.parseBodyFragment(articleContentRenderer.convertMarkdownToHtml(markdown)).body();
+
+        assertEquals(example, body.selectFirst("code").text());
+        assertEquals(1, body.select("div").size());
+        String text = articleContentRenderer.convertToText(markdown);
+        assertTrue(text.contains(example));
+        assertTrue(text.endsWith("漢字\n次行"));
+        assertFalse(text.contains("かんじ"));
+    }
+
+    @Test
     void rubyShouldKeepBaseReadingAndFallbackWithoutAllowingAttributes() {
         String markdown = "私は<ruby class='custom' onclick='alert(1)'><strong>日本語</strong>"
                 + "<rp style='color:red'>（</rp><rt onmouseover='alert(1)'>にほんご</rt><rp>）</rp>"

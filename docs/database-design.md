@@ -476,6 +476,8 @@ CREATE INDEX IF NOT EXISTS idx_blog_article_search_vector
 
 后台实际效果预览只转换请求中的 Markdown 并返回清洗后的 HTML，不保存文章、快照或临时记录，不修改上述三种正文及统计字段，无需新增 migration。
 
+v1.5.0 小说阅读块仍保存在 `content_md`，由带受限行内样式的 `div` 和保留换行的 `br` 组成；`content_html` 保留通过统一白名单校验的样式，`content_text` 只提取文字与换行，不包含 HTML 标签或 CSS。样式属性和值范围见 API 设计 14.2；不新增表、字段或 migration，不批量重写历史文章。
+
 后台文章详情的正文响应只返回 `contentMd`，不返回 `contentHtml` 和 `contentText`；数据库继续保存并维护三种正文，公开阅读与全文搜索沿用既有字段，无需新增 migration。
 
 说明：

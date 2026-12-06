@@ -9,7 +9,7 @@
 		@onClose="visible = false"
 	>
 		<template #trigger>
-			<i-mdi-furigana-horizontal class="text-xl" />
+			<i-mdi-furigana-horizontal class="m-1" />
 		</template>
 		<el-form
 			ref="formRef"
