@@ -200,13 +200,14 @@
 				element-loading-text="图片上传中，请稍候…"
 				:aria-busy="contentImageUploading"
 				class="article-editor-upload"
+				ref="editorContentRef"
 			>
 				<MdEditor
 					ref="editorRef"
 					v-model="upsertRequest.contentMd"
 					class="rounded-2xl"
 					:theme="resolvedTheme"
-					:toolbars="ARTICLE_EDITOR_TOOLBARS"
+					:toolbars="VIDEO_EDITOR_TOOLBARS"
 					:disabled="contentImageUploading"
 					:inert="contentImageUploading"
 					@onUploadImg="handleContentImageUpload"
@@ -217,6 +218,10 @@
 							:disabled="contentImageUploading"
 						/>
 						<EditorNovelToolbar
+							:editor="editorRef"
+							:disabled="contentImageUploading"
+						/>
+						<EditorVideoToolbar
 							:editor="editorRef"
 							:disabled="contentImageUploading"
 						/>
@@ -301,7 +306,8 @@ import AppLoading from '@/components/AppLoading.vue';
 import { MdEditor, type ExposeParam, type UploadImgEvent } from 'md-editor-v3';
 import EditorRubyToolbar from '@/modules/admin/file/components/EditorRubyToolbar.vue';
 import EditorNovelToolbar from '@/modules/admin/file/components/EditorNovelToolbar.vue';
-import { ARTICLE_EDITOR_TOOLBARS } from '@/modules/admin/file/utils/editorNovel';
+import EditorVideoToolbar from '@/modules/admin/file/components/EditorVideoToolbar.vue';
+import { VIDEO_EDITOR_TOOLBARS } from '@/modules/admin/file/utils/editorVideo';
 import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router';
 import { useAdminCategoryList } from '../../category/composables/useAdminCategoryList';
 import { useAdminTagList } from '../../tag/composables/useAdminTagList';
@@ -326,10 +332,13 @@ import { CATEGORY_STATUS } from '@/modules/category/constants/category';
 import { TAG_STATUS } from '@/modules/tag/constants/tag';
 import AdminArticlePreviewDialog from '../components/AdminArticlePreviewDialog.vue';
 import { useAdminArticlePreview } from '../composables/useAdminArticlePreview';
+import { useYoutubeVideoFallback } from '@/composables/useYoutubeVideoFallback';
 
 const route = useRoute();
 const router = useRouter();
 const editorRef = ref<ExposeParam>();
+const editorContentRef = ref<HTMLElement | null>(null);
+useYoutubeVideoFallback(editorContentRef);
 
 const { categoryList, getCategoryList } = useAdminCategoryList();
 

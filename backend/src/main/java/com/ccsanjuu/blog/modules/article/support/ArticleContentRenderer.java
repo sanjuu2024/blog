@@ -53,6 +53,10 @@ public class ArticleContentRenderer {
             .addAttributes("font", "color")
             // 原生假名标注只保留标签，不开放额外属性。
             .addTags("ruby", "rt", "rp")
+            // 播放器地址和权限先由 VideoEmbedSanitizer 校验并重建。
+            .addTags("iframe")
+            .addAttributes("iframe", "src", "title", "loading", "referrerpolicy", "allow", "allowfullscreen")
+            .addProtocols("iframe", "src", "https")
             // Markdown 表格 / 手写安全表格
             .addTags(
                     "table", "thead", "tbody", "tfoot", "tr", "th", "td",
@@ -156,7 +160,7 @@ public class ArticleContentRenderer {
         Node document = parser.parse(markdown);
 
         // 渲染为 HTML
-        String rawHtml = htmlRenderer.render(document);
+        String rawHtml = VideoEmbedSanitizer.sanitize(htmlRenderer.render(document));
 
         return Jsoup.clean(rawHtml, ARTICLE_HTML_SAFELIST);
     }
@@ -173,12 +177,13 @@ public class ArticleContentRenderer {
 
         Node document = parser.parse(markdown);
         String lowerMarkdown = markdown.toLowerCase(Locale.ROOT);
-        if (lowerMarkdown.contains("<ruby") || lowerMarkdown.contains("<div")) {
-            var html = Jsoup.parseBodyFragment(Jsoup.clean(htmlRenderer.render(document), "",
+        if (lowerMarkdown.contains("<ruby") || lowerMarkdown.contains("<div") || lowerMarkdown.contains("<iframe")) {
+            var html = Jsoup.parseBodyFragment(Jsoup.clean(VideoEmbedSanitizer.sanitize(htmlRenderer.render(document)), "",
                     ARTICLE_HTML_SAFELIST, new Document.OutputSettings().prettyPrint(false)));
-            if (!html.select("ruby, div").isEmpty()) {
+            if (!html.select("ruby, div").isEmpty() || lowerMarkdown.contains("<iframe")) {
                 // 只移除实际注音节点，代码中已转义的标签示例仍作为正文保留。
                 html.select("ruby rt, ruby rp").remove();
+                html.select("iframe").remove();
                 return html.body().wholeText().strip();
             }
         }

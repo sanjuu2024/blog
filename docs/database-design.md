@@ -478,6 +478,10 @@ CREATE INDEX IF NOT EXISTS idx_blog_article_search_vector
 
 v1.5.0 小说阅读块仍保存在 `content_md`，由带受限行内样式的 `div` 和保留换行的 `br` 组成；`content_html` 保留通过统一白名单校验的样式，`content_text` 只提取文字与换行，不包含 HTML 标签或 CSS。样式属性和值范围见 API 设计 14.2；不新增表、字段或 migration，不批量重写历史文章。
 
+视频嵌入继续使用三种正文：`content_md` 保存规范化官方 iframe，`content_html` 只保留校验通过的播放器及固定安全属性，`content_text` 排除播放器及其 URL/属性；代码围栏内的 iframe 示例仍作为代码文本保留。不增加视频资源表、字段、索引、服务端下载或 migration，不重写历史数据。
+
+YouTube 官方 IFrame API 仅由前端按需加载，enablejsapi/origin 参数和失败替代提示在浏览器中生成，均不回写 `content_md`、`content_html` 或 `content_text`；失败原视频链接由合法嵌入地址的视频 ID 和起始时间还原，无需额外字段或 migration。
+
 后台文章详情的正文响应只返回 `contentMd`，不返回 `contentHtml` 和 `contentText`；数据库继续保存并维护三种正文，公开阅读与全文搜索沿用既有字段，无需新增 migration。
 
 说明：

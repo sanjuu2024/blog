@@ -8,6 +8,20 @@ beforeAll(() => vi.stubGlobal('Blob', Blob));
 afterAll(() => vi.unstubAllGlobals());
 
 describe('ArticleBody with Shiki', () => {
+	it('preserves official players and neighboring content when rendering the actual article body', async () => {
+		const html =
+			'<p>前文</p><iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=0" title="YouTube 视频播放器" allowfullscreen></iframe><p>后文</p>';
+		const wrapper = mount(ArticleBody, { props: { html } });
+		try {
+			await flushPromises();
+			expect(wrapper.get('iframe').attributes('title')).toBe('YouTube 视频播放器');
+			expect(wrapper.get('iframe').attributes('allowfullscreen')).toBeDefined();
+			expect(wrapper.text()).toBe('前文后文');
+		} finally {
+			wrapper.unmount();
+		}
+	});
+
 	it('renders syntax alongside formulas, captions and headings without changing surrounding HTML', async () => {
 		const wrapper = mount(ArticleBody, {
 			props: {

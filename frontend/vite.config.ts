@@ -50,6 +50,7 @@ export default defineConfig(({ mode }) => {
 							'mdi',
 							'lucide',
 							'streamline-ultimate-color',
+							'ant-design',
 						],
 					}),
 				],
