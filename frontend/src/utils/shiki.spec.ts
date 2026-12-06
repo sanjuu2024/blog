@@ -25,6 +25,10 @@ function render(source: string, language?: string) {
 	return { container, pre, code, controller, copy, options, ready };
 }
 
+function tokenColor(token: HTMLElement | undefined, mode: 'light' | 'dark' = 'dark') {
+	return token?.style.getPropertyValue(`--shiki-${mode}`);
+}
+
 afterEach(() => {
 	controllers.splice(0).forEach((controller) => controller.abort());
 	document.body.replaceChildren();
@@ -40,14 +44,17 @@ describe('Shiki article code rendering', () => {
 		expect(code.querySelectorAll(':scope > .line')).toHaveLength(6);
 		expect(container.querySelector('.app-code-language')?.textContent).toBe('c++');
 		const tokens = Array.from(code.querySelectorAll<HTMLElement>('.line > span'));
-		expect(tokens.find((token) => token.textContent === 'bool')?.style.color).toBeTruthy();
+		expect(tokenColor(tokens.find((token) => token.textContent === 'bool'))).toBeTruthy();
 		const brackets = tokens.filter(
 			(token) => token.textContent === '{' || token.textContent === '}',
 		);
 		expect(brackets).toHaveLength(4);
-		expect(brackets[0]!.style.color).toBe(brackets[3]!.style.color);
-		expect(brackets[1]!.style.color).toBe(brackets[2]!.style.color);
-		expect(brackets[0]!.style.color).not.toBe(brackets[1]!.style.color);
+		for (const mode of ['light', 'dark'] as const) {
+			expect(tokenColor(brackets[0], mode)).toBeTruthy();
+			expect(tokenColor(brackets[0], mode)).toBe(tokenColor(brackets[3], mode));
+			expect(tokenColor(brackets[1], mode)).toBe(tokenColor(brackets[2], mode));
+			expect(tokenColor(brackets[0], mode)).not.toBe(tokenColor(brackets[1], mode));
+		}
 	});
 
 	it('leaves strings and comments out of bracket matching and keeps HTML examples literal', async () => {
@@ -62,7 +69,7 @@ describe('Shiki article code rendering', () => {
 			(token) => token.textContent === '{' || token.textContent === '}',
 		);
 		expect(braces).toHaveLength(2);
-		expect(braces[0]!.style.color).toBe(braces[1]!.style.color);
+		expect(tokenColor(braces[0])).toBe(tokenColor(braces[1]));
 	});
 
 	it.each(['ts', 'vue'])(
@@ -81,8 +88,8 @@ describe('Shiki article code rendering', () => {
 				(token) => token.textContent === '<' || token.textContent === '>',
 			);
 			expect(brackets).toHaveLength(2);
-			expect(brackets[0]!.style.color).toBe('rgb(255, 215, 0)');
-			expect(brackets[1]!.style.color).toBe(brackets[0]!.style.color);
+			expect(tokenColor(brackets[0])).toBe('#FFD700');
+			expect(tokenColor(brackets[1])).toBe(tokenColor(brackets[0]));
 		},
 	);
 
@@ -95,12 +102,12 @@ describe('Shiki article code rendering', () => {
 			(token) => token.textContent === '<' || token.textContent === '>',
 		);
 		expect(angles).toHaveLength(4);
-		expect(angles[0]!.style.color).toBe('rgb(255, 215, 0)');
-		expect(angles[1]!.style.color).toBe('rgb(218, 112, 214)');
-		expect(angles[2]!.style.color).toBe(angles[1]!.style.color);
-		expect(angles[3]!.style.color).toBe(angles[0]!.style.color);
-		expect(tokens.find((token) => token.textContent === '(')?.style.color).toBe(
-			angles[0]!.style.color,
+		expect(tokenColor(angles[0])).toBe('#FFD700');
+		expect(tokenColor(angles[1])).toBe('#DA70D6');
+		expect(tokenColor(angles[2])).toBe(tokenColor(angles[1]));
+		expect(tokenColor(angles[3])).toBe(tokenColor(angles[0]));
+		expect(tokenColor(tokens.find((token) => token.textContent === '('))).toBe(
+			tokenColor(angles[0]),
 		);
 		expect(code.textContent).toBe(source);
 	});
@@ -114,10 +121,7 @@ describe('Shiki article code rendering', () => {
 			(token) => token.textContent === '<' || token.textContent === '>',
 		);
 		expect(comparisons).toHaveLength(2);
-		expect(comparisons.map((token) => token.style.color)).toEqual([
-			'rgb(212, 212, 212)',
-			'rgb(212, 212, 212)',
-		]);
+		expect(comparisons.map((token) => tokenColor(token))).toEqual(['#D4D4D4', '#D4D4D4']);
 		expect(code.textContent).toBe(source);
 	});
 
@@ -127,7 +131,7 @@ describe('Shiki article code rendering', () => {
 		const opener = Array.from(code.querySelectorAll<HTMLElement>('.line > span')).find(
 			(token) => token.textContent === '(',
 		);
-		expect(opener?.style.color).toBe('rgba(255, 18, 18, 0.8)');
+		expect(tokenColor(opener)).toBe('rgba(255, 18, 18, 0.8)');
 	});
 
 	it.each([
@@ -168,6 +172,9 @@ describe('Shiki article code rendering', () => {
 			expect(code.textContent).toBe(source);
 			expect(code.querySelectorAll('.line')).toHaveLength(2);
 			expect(container.querySelector('script')).toBeNull();
+			const style = container.querySelector<HTMLElement>('.code-toolbar')!.style;
+			expect(style.getPropertyValue('--shiki-light-bg')).toBe('#FAFAFA');
+			expect(style.getPropertyValue('--shiki-dark-bg')).toBe('#1E1E1E');
 			container.querySelector<HTMLButtonElement>('.copy-to-clipboard-button')!.click();
 			await vi.waitFor(() => expect(copy).toHaveBeenCalledExactlyOnceWith(source));
 		},
@@ -213,9 +220,14 @@ describe('Shiki article code rendering', () => {
 
 	it('renders oversized blocks as plain text while retaining exact copy and line content', async () => {
 		const source = `const value = "${'x'.repeat(100_000)}";\n`;
-		const { code, ready } = render(source, 'js');
+		const { container, code, ready } = render(source, 'js');
 		await ready;
 		expect(code.textContent).toBe(source);
 		expect(code.querySelector('.line > span')).toBeNull();
+		expect(
+			container
+				.querySelector<HTMLElement>('.code-toolbar')!
+				.style.getPropertyValue('--shiki-light-bg'),
+		).toBe('#FAFAFA');
 	});
 });

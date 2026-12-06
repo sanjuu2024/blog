@@ -18,6 +18,9 @@ describe('Shiki loading failure', () => {
 			await highlightCodeUnder(container, { signal: controller.signal, copy });
 			expect(container.querySelector('code')?.textContent).toBe('const n = 1;\n');
 			expect(container.querySelector('.line')).not.toBeNull();
+			const style = container.querySelector<HTMLElement>('.code-toolbar')!.style;
+			expect(style.getPropertyValue('--shiki-light-bg')).toBe('#FAFAFA');
+			expect(style.getPropertyValue('--shiki-dark-bg')).toBe('#1E1E1E');
 			container.querySelector<HTMLButtonElement>('.copy-to-clipboard-button')!.click();
 			await vi.waitFor(() => expect(copy).toHaveBeenCalledWith('const n = 1;\n'));
 			container.querySelector<HTMLButtonElement>('.app-code-collapse-button')!.click();

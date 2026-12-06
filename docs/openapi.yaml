@@ -7,6 +7,10 @@ info:
     基础路径统一为 `/api/v1/**`，可直接导入 Apifox 使用。
     文章、实际效果预览、关于页和隐私政策的 HTML 正文统一保留 font 标签及其 color 属性，支持与粗体、下划线嵌套；font 的其他属性仍被白名单清除。
     同一正文白名单保留 ruby、rt、rp 标签用于假名标注，不开放额外属性；代码和转义示例保持字面量。含 Ruby 的纯文本去除 rt 读音与 rp 备用括号，只保留原文；管理端继续提交 contentMd，不新增接口字段或批量改写历史正文。
+    v1.5.0 小说正文工具通过 contentMd 提交转义后的 div/br。统一白名单仅为 div 保留受限 style：width、max-width、font-size 为非负 px/rem/em/% 尺寸或 0；margin、padding、border-radius 为 1-4 个尺寸，margin 另允许 auto；line-height 为非负数字或尺寸；background、background-color、color 为 3/4/6/8 位十六进制颜色；box-sizing 为 border-box/content-box；overflow-wrap 为 normal/break-word/anywhere。属性名、单位、关键字规范化为小写，逐项清除非法值及其他属性，不支持 URL、函数、CSS 转义、注释或 !important；其他标签不保留 style。contentText 仅提取阅读块文字与换行，不新增接口字段或迁移。
+    视频通过既有 contentMd 提交 iframe，统一正文白名单仅接受 HTTPS 且无用户信息或端口的 www.youtube.com/embed/{11位视频ID}、www.youtube-nocookie.com/embed/{11位视频ID}、player.bilibili.com/player.html?bvid={BV及10位字母数字}。输出统一为 www.youtube.com 或 player.bilibili.com，强制 autoplay=0；start/t 为 0-2147483647 整数秒，p 为 1-2147483647 整数（默认1），非法或重复的可选参数及其他查询项丢弃，B站无有效BV号时移除整个iframe。旧youtube-nocookie.com正文重新保存时规范化，不批量更新历史数据。
+    iframe仅保留重建的src、平台title、loading=lazy、referrerpolicy=strict-origin-when-cross-origin、allowfullscreen和固定allow（accelerometer、autoplay、clipboard-write、encrypted-media、gyroscope、picture-in-picture、web-share、fullscreen），移除srcdoc、事件、作者样式/尺寸/权限及子内容；其他来源移除。contentText排除实际播放器及URL/属性，代码示例保持字面量。保存和实际效果预览共用规则，无新增接口字段或数据库迁移。
+    YouTube失败兜底仅在浏览器中通过官方IFrame Player API实现：接近视口才添加enablejsapi=1与当前站点origin，脚本失败/15秒未就绪、播放器初始化15秒未ready、onError或连续缓冲20秒时展示“视频加载失败”和保留有效t秒数的YouTube原视频链接，无重试按钮。不因未播放、暂停或未接近视口判定播放失败；运行时参数与提示不回写正文，不需要Data API Key，不新增接口字段，B站行为不变。
 servers:
   - url: http://localhost:8080
     description: 本地开发环境

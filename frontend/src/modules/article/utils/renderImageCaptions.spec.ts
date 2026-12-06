@@ -2,6 +2,26 @@ import { describe, expect, it } from 'vitest';
 import { renderImageCaptions } from './renderImageCaptions';
 
 describe('renderImageCaptions', () => {
+	it('bases captioned percentage and pixel widths on the original container without changing image attributes', () => {
+		const container = document.createElement('div');
+		container.innerHTML =
+			'<p><img width="80%" title="百分比"></p>' +
+			'<p><a href="/image"><img width="320" title="像素"></a></p>' +
+			'<p><img width="320px" title="像素单位"></p>' +
+			'<p><img width="80%;position:fixed" title="非法值"></p>';
+		renderImageCaptions(container);
+		const wrappers = container.querySelectorAll<HTMLElement>('.article-image');
+		expect(Array.from(wrappers, (wrapper) => wrapper.style.width)).toEqual([
+			'80%',
+			'320px',
+			'320px',
+			'',
+		]);
+		expect(container.querySelectorAll('.article-image--sized')).toHaveLength(3);
+		expect(wrappers[0]!.querySelector('img')!.getAttribute('width')).toBe('80%');
+		expect(wrappers[1]!.querySelector('a > img')!.getAttribute('width')).toBe('320');
+	});
+
 	it('keeps image nodes, surrounding text, and image links while adding individual captions', () => {
 		const container = document.createElement('div');
 		container.innerHTML =
