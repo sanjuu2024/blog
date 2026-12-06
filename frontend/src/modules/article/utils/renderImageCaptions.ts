@@ -9,6 +9,12 @@ export function renderImageCaptions(container: HTMLElement) {
 
 		const wrapper = document.createElement('span');
 		wrapper.className = 'article-image';
+		const width = image.getAttribute('width')?.trim();
+		if (width && /^[0-9]+(?:\.[0-9]+)?(?:%|px)?$/i.test(width)) {
+			// 百分比相对于原正文容器计算，避免包裹图注后再次按图片宽度缩小。
+			wrapper.style.width = /^\d+(?:\.\d+)?$/.test(width) ? `${width}px` : width;
+			wrapper.classList.add('article-image--sized');
+		}
 		const caption = document.createElement('span');
 		caption.className = 'article-image__caption';
 		// title 可能包含尖括号等文本，不能作为 HTML 插入。

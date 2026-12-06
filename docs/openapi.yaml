@@ -7,6 +7,7 @@ info:
     基础路径统一为 `/api/v1/**`，可直接导入 Apifox 使用。
     文章、实际效果预览、关于页和隐私政策的 HTML 正文统一保留 font 标签及其 color 属性，支持与粗体、下划线嵌套；font 的其他属性仍被白名单清除。
     同一正文白名单保留 ruby、rt、rp 标签用于假名标注，不开放额外属性；代码和转义示例保持字面量。含 Ruby 的纯文本去除 rt 读音与 rp 备用括号，只保留原文；管理端继续提交 contentMd，不新增接口字段或批量改写历史正文。
+    v1.5.0 小说正文工具通过 contentMd 提交转义后的 div/br。统一白名单仅为 div 保留受限 style：width、max-width、font-size 为非负 px/rem/em/% 尺寸或 0；margin、padding、border-radius 为 1-4 个尺寸，margin 另允许 auto；line-height 为非负数字或尺寸；background、background-color、color 为 3/4/6/8 位十六进制颜色；box-sizing 为 border-box/content-box；overflow-wrap 为 normal/break-word/anywhere。属性名、单位、关键字规范化为小写，逐项清除非法值及其他属性，不支持 URL、函数、CSS 转义、注释或 !important；其他标签不保留 style。contentText 仅提取阅读块文字与换行，不新增接口字段或迁移。
 servers:
   - url: http://localhost:8080
     description: 本地开发环境

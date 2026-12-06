@@ -2652,6 +2652,7 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.admin
 - 文章保存或更新时，后端应以 `contentMd` 为源自动生成并持久化经过白名单清洗的 `contentHtml`；行内 Markdown `==文字==` 转换为 `<mark>文字</mark>`，代码区域中的等号不作为高亮标记解析。白名单保留 `<small>`、`<big>`、`<mark>` 安全语义标签但不放开其额外属性。链接允许同源相对 URL 与 HTTP、HTTPS、mailto 绝对 URL，不允许协议相对 URL、危险协议或事件处理属性
 - 文章、实际效果预览、关于页和隐私政策的 HTML 白名单同时保留 `<font>` 标签及 `color` 属性，支持与粗体、下划线嵌套；font 的其他属性（包括 style、class、size、face 和事件处理属性）仍被清洗
 - 文章、实际效果预览、关于页和隐私政策的 HTML 白名单保留原生 `ruby`、`rt`、`rp`，不保留这些标签的额外属性；代码和转义内容中的标签仍作为字面量。含 Ruby 的纯文本正文去除读音 `rt` 和备用括号 `rp`、保留原文连续文本。管理端仍提交 `contentMd`，前端工具栏生成经过文本转义的 Ruby HTML；不新增接口或字段，不自动重写历史正文。
+- v1.5.0 文章“小说正文”工具将多行纯文本转义为 `div` 与 `br`，继续通过 `contentMd` 保存和预览。统一白名单仅为 `div` 保留受限 `style`：width、max-width、font-size 接受非负 px/rem/em/% 尺寸或 0；margin、padding、border-radius 接受 1-4 个相同形式的尺寸，margin 另允许 auto；line-height 允许非负数字或尺寸；background、background-color、color 只允许 3/4/6/8 位十六进制颜色；box-sizing 仅允许 border-box/content-box；overflow-wrap 仅允许 normal/break-word/anywhere。属性名、单位和关键字不区分大小写，输出规范化为小写；逐项移除未知属性和非法值，包括函数、URL、CSS 转义、注释和 !important。其他标签仍不保留 style，事件属性仍被清洗。含阅读块的 `contentText` 仅保留文字与换行；不新增接口、字段或历史数据迁移。
 - `contentHtml` 保留 `$...$`、`\(...\)`、`$$...$$`、`\[...\]` 公式源；公开文章详情前端使用 KaTeX 排版，后端不存储排版器生成的 HTML
 - 文章保存或更新时，后端应以 `contentMd` 为源自动提取并持久化 `contentText`
 - 前台文章详情接口优先返回 `contentHtml` 用于页面渲染

@@ -24,7 +24,11 @@
 		"test:coverage": "vitest run --coverage"
 	},
 	"lint-staged": {
-		"**/*.{js,cjs,mjs,ts,mts,cts,jsx,tsx,vue}": [
+		"**/*.{js,cjs,mjs,ts,mts,cts,jsx,tsx}": [
+			"eslint --fix",
+			"prettier --write --ignore-unknown"
+		],
+		"**/*.vue": [
 			"eslint --fix",
 			"stylelint --fix",
 			"prettier --write --ignore-unknown"

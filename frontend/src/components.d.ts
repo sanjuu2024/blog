@@ -88,6 +88,8 @@ declare module 'vue' {
     ILucideBell: typeof import('~icons/lucide/bell')['default']
     ILucideBellCheck: typeof import('~icons/lucide/bell-check')['default']
     ILucideBellOff: typeof import('~icons/lucide/bell-off')['default']
+    ILucideBookOpen: typeof import('~icons/lucide/book-open')['default']
+    ILucideBookOpenText: typeof import('~icons/lucide/book-open-text')['default']
     ILucideChessQueen: typeof import('~icons/lucide/chess-queen')['default']
     ILucideChevronDown: typeof import('~icons/lucide/chevron-down')['default']
     ILucideChevronRight: typeof import('~icons/lucide/chevron-right')['default']

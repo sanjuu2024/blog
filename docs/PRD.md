@@ -261,6 +261,12 @@ v1.3.0 的文章详情和后台实际效果预览使用 Shiki 的 VS Code Dark+ 
 
 后台文章详情用于编辑回显，正文只返回 `contentMd`，不返回 `contentHtml` 或 `contentText`，其余编辑字段保持原有约定；HTML 预览继续使用实际效果预览接口。
 
+v1.5.0 的文章正文工具栏提供“小说正文”：弹窗接收非空多行纯文本，确认后在打开时的选区插入带行内样式的 `div`，替换所选内容并支持撤销；取消不改正文。文本先做 HTML 转义，每个换行转换为 `br`，保留空行，不解析输入中的 HTML 或 Markdown。默认样式为最大宽度 500px、宽度 90%、上下外边距 16px 且水平居中、背景 #f5f5f5、内边距 20px、圆角 12px、字号 18px、行高 1.7、文字色 #333，并使用 border-box 和长词换行适应窄屏；该阅读块固定使用浅灰背景与深色文字。
+
+后端统一清洗器仅为 `div` 开放受限的 `style`：允许 width、max-width、margin、padding、border-radius、font-size、line-height、background、background-color、color、box-sizing、overflow-wrap；逐项校验非负尺寸、十六进制颜色及固定关键字，移除未知属性和非法值，不允许 URL、函数、定位、事件或任意 CSS。保存和实际效果预览使用相同规则，纯文本正文只提取阅读块文字与换行。
+
+正文图片按原始宽高比展示，不使用仅限制高度的视口上限；添加图注前后相同的像素或百分比宽度应产生相同图片宽度，多张图片和长图同样适用。
+
 - 标题
 - 摘要
 - Markdown 正文
