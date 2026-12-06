@@ -4,6 +4,7 @@ import type { GlobalConfig } from 'md-editor-v3';
 import { configureEditorMarkdown } from './markdownEditor';
 import { createEditorRubyHtml } from './editorRuby';
 import { createEditorNovelHtml } from './editorNovel';
+import { createEditorVideoHtml, parseEditorVideoUrl } from './editorVideo';
 
 // 使用编辑器实际依赖的解析器验证规则，避免额外安装另一份 Markdown 实现。
 const dependencyRequire = createRequire(createRequire(import.meta.url).resolve('md-editor-v3'));
@@ -20,6 +21,17 @@ function render(markdown: string) {
 }
 
 describe('editor Markdown rendering', () => {
+	it('renders a video as one iframe and keeps surrounding Markdown outside the player', () => {
+		const video = parseEditorVideoUrl('https://youtu.be/dQw4w9WgXcQ?t=90')!;
+		const body = render(`**前文**\n\n${createEditorVideoHtml(video)}\n\n**后文**`);
+		expect(body.querySelectorAll('iframe')).toHaveLength(1);
+		expect(body.querySelector('iframe')!.getAttribute('src')).toBe(video.src);
+		expect(Array.from(body.querySelectorAll('strong'), (node) => node.textContent)).toEqual([
+			'前文',
+			'后文',
+		]);
+	});
+
 	it('renders novel text literally with blank lines and keeps the following Markdown outside the block', () => {
 		const source = '<img src=x onerror="alert(1)"> & **正文**\r\n\r\n第二行';
 		const body = render(`前文\n\n${createEditorNovelHtml(source)}\n\n**后文**`);
